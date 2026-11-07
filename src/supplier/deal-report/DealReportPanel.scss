@@ -1,0 +1,62 @@
+.sd-deal-report {
+  background: #fff;
+  width: 320px;
+  padding: 16px;
+  border-radius: 8px 0 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #1f2937;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: default;
+  text-align: left;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  p,
+  ol {
+    margin: 0;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  input {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  button,
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: #10ba91;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  a {
+    background: transparent;
+    color: #0f766e;
+    padding: 0;
+    justify-content: flex-start;
+  }
+}

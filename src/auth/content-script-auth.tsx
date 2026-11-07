@@ -1,7 +1,8 @@
 import { useAuthStore, authStoreReady } from "@store/AuthState";
 import { logError, debug } from "@utils/analytics/logger";
 import { browserWindow } from "@utils/dom/html";
-import { AuthMessagesEvents, SubscriptionStatus } from "@constants/supabase";
+import { AuthMessagesEvents } from "@constants/supabase";
+import { isProSubscriptionStatus } from "./is-pro-subscription";
 import { initPegasusTransport } from "@utils/pegasus/transport/content-script";
 
 initPegasusTransport();
@@ -18,7 +19,7 @@ initPegasusTransport();
         authStore.setSession(event.data?.payload?.session);
         authStore.setUser(event.data?.payload?.session?.user);
         authStore.setPremiumStatus(
-          event.data?.payload?.session?.user?.user_metadata?.subscription_status === SubscriptionStatus.Active
+          isProSubscriptionStatus(event.data?.payload?.session?.user?.user_metadata?.subscription_status)
         );
         authStore.clearLoginRequest();
         authStore.setCloseAuthWindow(true);

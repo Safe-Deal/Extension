@@ -33,4 +33,24 @@ export class ApiDownloader {
       return Promise.resolve(null);
     }
   }
+
+  public async exchange(
+    method: "GET" | "POST",
+    data: unknown = undefined,
+    customHeaders: Record<string, string> = {},
+    fetchImpl: typeof fetch = fetch
+  ): Promise<{ status: number; body: unknown }> {
+    try {
+      const response = await fetchImpl(this.url, {
+        method,
+        headers: { "Content-Type": "application/json", ...customHeaders },
+        body: data === undefined ? undefined : JSON.stringify(data)
+      });
+      const text = await response.text();
+      return { status: response.status, body: text ? (JSON.parse(text) as unknown) : null };
+    } catch (error) {
+      logError(new Error(`ApiDownloader:: Call Failed ${this.url} \nError ${JSON.stringify(error)}`));
+      return { status: 0, body: null };
+    }
+  }
 }

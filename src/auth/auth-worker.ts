@@ -2,7 +2,7 @@ import { Session } from "@supabase/supabase-js";
 import { ext } from "@utils/extension/ext";
 import { debug } from "@utils/analytics/logger";
 import { useAuthStore, initAuthStoreBackend } from "@store/AuthState";
-import { SubscriptionStatus } from "@constants/supabase";
+import { isProSubscriptionStatus } from "./is-pro-subscription";
 import supabase from "../utils/supabase";
 import { SUPABASE, SupabaseAuthEvents } from "../constants/supabase";
 
@@ -90,7 +90,7 @@ const handleSupabaseAuthStateChange = () => {
     if (event === SupabaseAuthEvents.SIGNED_IN || event === SupabaseAuthEvents.TOKEN_REFRESHED) {
       setSession(session);
       setUser(session.user);
-      setPremiumStatus(session.user?.user_metadata?.subscription_status === SubscriptionStatus.Active);
+      setPremiumStatus(isProSubscriptionStatus(session.user?.user_metadata?.subscription_status));
       closeAuthWindow();
     }
   });

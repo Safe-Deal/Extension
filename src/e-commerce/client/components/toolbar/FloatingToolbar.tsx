@@ -37,6 +37,13 @@ const MinimalWrapper = styled.div`
   background-color: #fff;
 `;
 
+function alibabaTop(isAlibaba: boolean, top: number): number {
+  if (!isAlibaba || top < window.innerHeight - 220) {
+    return top;
+  }
+  return Math.max(top - 200, 80);
+}
+
 export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ Minimal, Full, isLoading }) => {
   const { session, isPremium } = useAuthStore();
   const isAlibabaSite = SiteUtil.getStore() === ProductStore.ALIBABA;
@@ -198,7 +205,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ Minimal, Full,
         className="floating-toolbar"
         elevation={3}
         ref={toolbarRef}
-        style={{ top: location.y, zIndex: Z_INDEX_TOP }}
+        style={{ top: alibabaTop(isAlibabaSite, location.y), zIndex: Z_INDEX_TOP }}
         data-testid="floating-toolbar"
       >
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>

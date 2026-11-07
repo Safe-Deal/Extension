@@ -40,10 +40,10 @@ const initSupplierClient = (): void => {
       debug("SafeDeal Client::  initializing.... Alibaba supplier temporary not supported. Exiting....");
       return null;
     }
+    initSupplierClient();
     await authStoreReady().then((store) => {
       debug("SafeDeal Client::  initializing.... Auth store is ready!", store);
     });
-    initSupplierClient();
   } catch (error) {
     logError(error);
   }

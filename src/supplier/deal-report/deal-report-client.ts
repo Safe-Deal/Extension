@@ -42,7 +42,14 @@ export type DealReportApi = {
   getCompany: () => Promise<ApiCall>;
   createCompany: (input: { name: string; country: string }) => Promise<ApiCall>;
   getQuota: () => Promise<ApiCall>;
-  startReport: (input: { detailData: unknown; quantity: number; destinationCountry: string; productUrl: string }) => Promise<ApiCall>;
+  startReport: (input: {
+    detailData: unknown;
+    quantity: number;
+    destinationCountry: string;
+    productUrl: string;
+    companyProfileHtml?: string;
+    feedbackHtml?: string;
+  }) => Promise<ApiCall>;
   getReport: (id: string) => Promise<ApiCall>;
   latestReport: (query: { productId: string; supplierId: string; quantity: number; country: string }) => Promise<ApiCall>;
   listReports: () => Promise<ApiCall>;

@@ -85,6 +85,30 @@ describe("deal report states", () => {
   it("moves from no company to ready, then running, then done or failed", async () => {
     await expect(submitCompany(client(), { name: "Northwind", country: "US" })).resolves.toEqual({ kind: "ready", quota });
     await expect(startDeal(client(), page, { quantity: 100, destinationCountry: "US" })).resolves.toEqual({ kind: "running", reportId: "new-report", step: null });
+    let sent: unknown;
+    const withPages = {
+      ...page,
+      detailData: {
+        globalData: {
+          seller: {
+            companyProfileUrl: "https://yzmyt.en.alibaba.com/company_profile.html",
+            feedbackUrl: "https://yzmyt.en.alibaba.com/company_profile/feedback.html"
+          }
+        }
+      }
+    };
+    await startDeal(
+      client({
+        startReport: async (input) => {
+          sent = input;
+          return { status: 202, body: { id: "new-report" } };
+        }
+      }),
+      withPages,
+      { quantity: 100, destinationCountry: "US" },
+      (async (url: string) => new Response(String(url).includes("feedback") ? "feedback-page" : "profile-page", { status: 200 })) as typeof fetch
+    );
+    expect(sent).toMatchObject({ companyProfileHtml: "profile-page", feedbackHtml: "feedback-page" });
     await expect(startDeal(client({ startReport: async () => ({ status: 409, body: { code: "QUOTA_USED_UP" } }) }), page, { quantity: 100, destinationCountry: "US" })).resolves.toMatchObject({ kind: "quota-used-up" });
     await expect(pollDeal(client({ getReport: async () => ({ status: 200, body: report("done") }) }), report("done").id, quota)).resolves.toMatchObject({ kind: "done" });
     await expect(pollDeal(client({ getReport: async () => ({ status: 200, body: report("failed") }) }), report("failed").id, quota)).resolves.toMatchObject({ kind: "failed" });

@@ -134,16 +134,47 @@ export async function submitCompany(client: DealReportApi, input: { name: string
   return quota ? readyOrQuota(quota) : { kind: "ready", quota: { used: 0, limit: 20, resetsOn: "" } };
 }
 
+function sellerUrl(detailData: unknown, key: "companyProfileUrl" | "feedbackUrl"): string {
+  if (!isRecord(detailData)) {
+    return "";
+  }
+  const globalData = isRecord(detailData["globalData"]) ? detailData["globalData"] : null;
+  const seller = globalData && isRecord(globalData["seller"]) ? globalData["seller"] : null;
+  return text(seller?.[key]);
+}
+
+async function pageHtml(url: string, fetchImpl: typeof fetch): Promise<string | undefined> {
+  if (!url) {
+    return undefined;
+  }
+  try {
+    const response = await fetchImpl(url, { credentials: "include" });
+    if (!response.ok) {
+      return undefined;
+    }
+    return (await response.text()).slice(0, 1_500_000);
+  } catch {
+    return undefined;
+  }
+}
+
 export async function startDeal(
   client: DealReportApi,
   page: PageDeal,
-  input: { quantity: number; destinationCountry: string }
+  input: { quantity: number; destinationCountry: string },
+  fetchImpl: typeof fetch = fetch
 ): Promise<DealView> {
+  const [companyProfileHtml, feedbackHtml] = await Promise.all([
+    pageHtml(sellerUrl(page.detailData, "companyProfileUrl"), fetchImpl),
+    pageHtml(sellerUrl(page.detailData, "feedbackUrl"), fetchImpl)
+  ]);
   const started = await client.startReport({
     detailData: page.detailData,
     quantity: input.quantity,
     destinationCountry: input.destinationCountry,
-    productUrl: page.productUrl
+    productUrl: page.productUrl,
+    companyProfileHtml,
+    feedbackHtml
   });
   const blocked = denied(started);
   if (blocked) {

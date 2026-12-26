@@ -10,7 +10,8 @@ On a supported store's item page, a floating shield appears at the screen edge, 
 - `verdict-expand` opens the panel with its three tabs.
 - `verdict-live-amazon` runs against the real amazon.com and backend.
 - `verdict-live-ebay` runs against the real ebay.com.
-- `verdict-reviews-tab` and `verdict-opinions-tab` show generated content. Not driven yet.
+- `verdict-reviews-restart` still shows the review summary when Chrome stops the service worker while it is being written.
+- `verdict-reviews-tab` and `verdict-opinions-tab` show generated content. Only the restart journey opens the Reviews tab, with a fixture summary. Opinions are not driven yet.
 - `verdict-aliexpress` has no working lane. See Gotchas.
 
 ## How to get to it (user POV)
@@ -27,6 +28,7 @@ Preconditions:
 
 - **Positive control.** Run `node $SD run amazon-verdict`. The toolbar shows `[data-sd-item="B0FIXTURE1"]`, clicking `.safe-deal-container` shows `Recommended Product` in `.sd-product-full__header__title`, all three tabs are visible, and `service-worker-network.jsonl` shows reviews and seller fetched by the worker.
 - **Sign-in wall.** Run `node $SD run amazon-verdict-signin-wall`. The expanded title must not contain `Recommended`. Known failing, see Gotchas.
+- **Worker restart.** Run `node $SD run reviews-worker-restart`. It stops the worker while the summary request is open. The Reviews tab ends up with the summary, after exactly one more request.
 - **Live Amazon.** Run `node $SD run amazon-live`, or set `SD_ASIN=<asin>` for another product. The toolbar finishes with the ASIN, the panel opens, and the worker called `/price` and `/product-reviews/<asin>`. `report.json` records the verdict under `observations`.
 - **Live eBay.** Run `node $SD run ebay-live`. It takes a current listing from search, then expects the toolbar to finish with that item ID. Known failing, see Gotchas.
 - **Proof.** Use `02-verdict-expanded.png` and `.html` with `report.json`. They show the verdict, the reasons, and the source product.

@@ -32,7 +32,7 @@ Until 2026-12-26 the store held one `reviewData`, `isLoading` and `error` for al
 
 ## Does my change touch this?
 
-Sync commit: `33fcff5`
+Sync commit: `d4e8671`
 
 The model was last confirmed to describe the code at that commit. The check prints `REVIEW` when a file below differs from it, including uncommitted edits.
 
@@ -95,6 +95,7 @@ TLC never reads the TypeScript, so the replay is what notices a code change.
 - **Bounds.** Two products, two tabs, at most three panel openings per run. The replay uses two openings, and each tab applies its patches at once.
 - **Before things settle.** `OwnError` and `GetsAnswer` only judge a settled panel. A newly opened page can briefly show its product's earlier result before the spinner appears.
 - **Store size.** Entries are never removed, so the store grows with each product until the service worker stops.
-- **Left out.** Worker restarts, cache expiry and eviction, the "Try again" button and unavailable reviews, two panels on one page, a page that changes product without loading again, and lost messages.
+- **Worker restarts.** The panel asks the restarted worker once, then shows an error. The model has no restarts, so check this with the `reviews-worker-restart` journey of `verify-safe-deal`.
+- **Left out.** Cache expiry and eviction, the "Try again" button and unavailable reviews, two panels on one page, a page that changes product without loading again, and lost messages.
 - **Other stores.** `SupplierState`, `ShutafState`, `AntiScamState` and others also share state between tabs and are not checked here.
 - **Content.** It checks whose reviews are shown, not whether the summary is right.

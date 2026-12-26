@@ -50,6 +50,8 @@ export const startGuard = async ({ deniedHosts, record }) => {
   });
 
   server.on("connect", (req, client, head) => {
+    // The browser can drop a refused tunnel too, and an unhandled socket error would end the run.
+    client.on("error", () => client.destroy());
     const [host, port] = req.url.split(":");
     const decision = decide(host);
     note(host, decision);
@@ -64,7 +66,7 @@ export const startGuard = async ({ deniedHosts, record }) => {
       client.pipe(upstream);
     });
     upstream.on("error", () => client.destroy());
-    client.on("error", () => upstream.destroy());
+    client.on("close", () => upstream.destroy());
   });
 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

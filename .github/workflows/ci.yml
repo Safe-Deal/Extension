@@ -13,9 +13,9 @@ jobs:
     #   image: mcr.microsoft.com/playwright:v1.47.2-focal
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Use Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
           node-version: "20"
 
@@ -41,13 +41,15 @@ jobs:
         run: yarn run dist:rel:ff
 
       - name: Upload Chrome extension artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: chrome-extension
-          path: dist/extension.zip
+          path: dist_upload/extension.zip
+          if-no-files-found: error
 
       - name: Upload Firefox extension artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: firefox-extension
-          path: dist/extension_firefox.zip
+          path: dist_upload/extension_firefox.zip
+          if-no-files-found: error

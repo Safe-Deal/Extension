@@ -11,6 +11,7 @@ import { AliExpressRuleItemShopOpenYear } from "./ali-express-rule-item-shop-ope
 describe("Ali Express Rule List Shop Open Year", () => {
   const aliExpressRuleShopOpenYear: AliExpressRuleItemShopOpenYear = new AliExpressRuleItemShopOpenYear();
   beforeAll(() => {
+    jest.useFakeTimers({ now: new Date("2026-01-01T00:00:00Z") });
     jest.spyOn(AliExpressProductDownloader.prototype, "download").mockReturnValue(
       Promise.resolve({
         productPrice: null,
@@ -24,6 +25,10 @@ describe("Ali Express Rule List Shop Open Year", () => {
         json: null
       })
     );
+  });
+
+  afterAll(() => {
+    jest.useRealTimers();
   });
 
   it("rule evaluation work correctly", async () => {

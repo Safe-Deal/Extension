@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "@constants/messages";
 import { browserWindow } from "@utils/dom/html";
 import { SiteMetadata } from "@utils/site/site-information";
@@ -21,7 +21,9 @@ interface IReviewsProps {
 }
 
 export const Reviews = ({ productId, store, isGalleryOnly = false, isSupplier, storeFeedbackUrl }: IReviewsProps) => {
-  const summary = useReviewSummaryStore((state) => state[getReviewSummaryKey(store, productId)]);
+  const summaryKey = getReviewSummaryKey(store, productId);
+  const summary = useReviewSummaryStore((state) => state[summaryKey]);
+  const [lostSummaryKey, setLostSummaryKey] = useState<string | null>(null);
   const reviewData = summary?.status === "ready" ? summary.data : null;
   const { sendMessage } = definePegasusMessageBus<IReviewSummaryMessageBus>();
 
@@ -37,9 +39,13 @@ export const Reviews = ({ productId, store, isGalleryOnly = false, isSupplier, s
         ...(isSupplier !== undefined && { isSupplier }),
         ...(storeFeedbackUrl !== undefined && { storeFeedbackUrl })
       };
-      reviewSummaryStoreReady().then(() => {
-        sendMessage(ReviewSummaryMessageType.GENERATE_REVIEW_SUMMARY, data);
-      });
+      const send = () => sendMessage(ReviewSummaryMessageType.GENERATE_REVIEW_SUMMARY, data);
+      setLostSummaryKey(null);
+      // The browser can stop the service worker before it answers, which rejects the request and leaves
+      // this page's entry on "loading". Ask the restarted worker once, because each request is an AI call.
+      reviewSummaryStoreReady()
+        .then(() => send().catch(send))
+        .catch(() => setLostSummaryKey(summaryKey));
     },
     [productId, store, isSupplier, storeFeedbackUrl]
   );
@@ -76,11 +82,12 @@ export const Reviews = ({ productId, store, isGalleryOnly = false, isSupplier, s
     [reviews]
   );
 
-  if (summary?.status === "loading") {
+  const isLost = lostSummaryKey === summaryKey && summary?.status !== "ready";
+  if (summary?.status === "loading" && !isLost) {
     return <LoaderSpinner />;
   }
 
-  if (summary?.status === "failed") {
+  if (summary?.status === "failed" || isLost) {
     return (
       <li className="sd-review-summary__list__section" style={{ height: "100%" }}>
         <h3 className="sd-review-summary__list__section__title">&nbsp;</h3>

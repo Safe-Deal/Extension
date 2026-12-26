@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo } from "react";
 import { t } from "@constants/messages";
 import { browserWindow } from "@utils/dom/html";
 import { SiteMetadata } from "@utils/site/site-information";
-import { useReviewSummaryStore, reviewSummaryStoreReady } from "@store/ReviewSummaryState";
+import { getReviewSummaryKey, useReviewSummaryStore, reviewSummaryStoreReady } from "@store/ReviewSummaryState";
 import { definePegasusMessageBus } from "@utils/pegasus/transport";
 import { IReviewSummaryMessageBus, ReviewSummaryMessageType } from "@e-commerce/reviews/reviews-worker";
 import { ProductStore } from "../../../../../engine/logic/conclusion/conclusion-product-entity.interface";
@@ -21,13 +21,9 @@ interface IReviewsProps {
 }
 
 export const Reviews = ({ productId, store, isGalleryOnly = false, isSupplier, storeFeedbackUrl }: IReviewsProps) => {
-  const { reviewData, isLoading, error } = useReviewSummaryStore();
+  const summary = useReviewSummaryStore((state) => state[getReviewSummaryKey(store, productId)]);
+  const reviewData = summary?.status === "ready" ? summary.data : null;
   const { sendMessage } = definePegasusMessageBus<IReviewSummaryMessageBus>();
-
-  const [reviews, setReviews] = React.useState([]);
-  const [gallery, setGallery] = React.useState([]);
-  const [totalReviews, setTotalReviews] = React.useState<string | null>(null);
-  const [rating, setRating] = React.useState<string | null>(null);
 
   const requestReviewSummary = useCallback(
     (regenerate = false) => {
@@ -52,16 +48,13 @@ export const Reviews = ({ productId, store, isGalleryOnly = false, isSupplier, s
     requestReviewSummary();
   }, [productId, store]);
 
-  useEffect(() => {
-    if (!reviewData) return;
-    const reviewsSummary = reviewData.unavailable
+  const reviews = useMemo(() => {
+    if (!reviewData) return [];
+    return reviewData.unavailable
       ? createUnavailableReviewsSummary()
-      : createReviewsSummary(reviewData?.reviewsSummary || []);
-    setGallery(reviewData?.reviewsImages || []);
-    setReviews(reviewsSummary || []);
-    setTotalReviews(reviewData?.totalReviews?.toString() || null);
-    setRating(reviewData?.rating?.toString() || null);
+      : createReviewsSummary(reviewData.reviewsSummary || []);
   }, [reviewData]);
+  const gallery = reviewData?.reviewsImages || [];
 
   const memoizedReviews = useMemo(
     () =>
@@ -83,11 +76,11 @@ export const Reviews = ({ productId, store, isGalleryOnly = false, isSupplier, s
     [reviews]
   );
 
-  if (isLoading) {
+  if (summary?.status === "loading") {
     return <LoaderSpinner />;
   }
 
-  if (error) {
+  if (summary?.status === "failed") {
     return (
       <li className="sd-review-summary__list__section" style={{ height: "100%" }}>
         <h3 className="sd-review-summary__list__section__title">&nbsp;</h3>
@@ -103,7 +96,11 @@ export const Reviews = ({ productId, store, isGalleryOnly = false, isSupplier, s
 
   return (
     <div className="sd-review-summary">
-      <ReviewsDetails totalReviews={totalReviews} rating={rating} isSupplier={isSupplier} />
+      <ReviewsDetails
+        totalReviews={reviewData?.totalReviews?.toString() || null}
+        rating={reviewData?.rating?.toString() || null}
+        isSupplier={isSupplier}
+      />
       <ReviewsImages gallery={gallery} />
       <ul className="sd-review-summary__list">{memoizedReviews}</ul>
       {reviewData?.unavailable && (

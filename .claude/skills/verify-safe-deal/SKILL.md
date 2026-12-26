@@ -86,6 +86,7 @@ A journey receives `h`:
 | `h.openPopup()` | Opens the real toolbar popup over the current tab and returns its page |
 | `h.serve(urlOrRegex, { html } or { json, status })` | Answers a URL with a fixture, including worker requests |
 | `h.offline()` | Refuses everything not served, at the route and the proxy |
+| `h.stopServiceWorker()` | Stops the extension worker, as Chrome does. It restarts by itself |
 | `h.badgeText()` | The action badge text |
 | `h.serviceWorkerRequests()` | Extension worker requests with their `disposition` |
 | `h.guardEvents(kind?)` | Guard records such as `affiliate-click` or `proxy-denied` |

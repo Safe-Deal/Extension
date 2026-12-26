@@ -201,11 +201,30 @@ export const runJourney = async (journey) => {
     if (manifest.manifest_version !== 3) throw new Error(`Loaded manifest v${manifest.manifest_version}, expected 3`);
 
     const page = context.pages()[0];
+    const connectCdp = async () => {
+      const [port] = fs.readFileSync(path.join(profileDir, "DevToolsActivePort"), "utf8").split("\n");
+      cdpBrowser ??= await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+      return cdpBrowser;
+    };
+    const stopServiceWorker = async () => {
+      const session = await (await connectCdp()).newBrowserCDPSession();
+      const { targetInfos } = await session.send("Target.getTargets");
+      const target = targetInfos.find(({ type, url }) => type === "service_worker" && url === worker.url());
+      if (!target) throw new Error("The extension's service worker is not running");
+      // Chrome restarts the worker under the same target, so the sign of a stop is its lost context.
+      const stopped = worker.evaluate(() => new Promise(() => {})).catch(() => {});
+      await session.send("Target.closeTarget", { targetId: target.targetId });
+      await Promise.race([
+        stopped,
+        sleep(10_000).then(() => {
+          throw new Error("The service worker did not stop");
+        })
+      ]);
+    };
     const openPopup = async () => {
       await page.bringToFront();
       await worker.evaluate(() => chrome.action.openPopup());
-      const [port] = fs.readFileSync(path.join(profileDir, "DevToolsActivePort"), "utf8").split("\n");
-      cdpBrowser ??= await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+      await connectCdp();
       const popupUrl = `chrome-extension://${extensionId}/popup.html`;
       const deadline = Date.now() + 10_000;
       while (Date.now() < deadline) {
@@ -224,6 +243,7 @@ export const runJourney = async (journey) => {
       expect,
       sleep,
       openPopup,
+      stopServiceWorker,
       serve: (matcher, response) => served.push([matcher, response]),
       offline: () => {
         offline = true;

@@ -1,4 +1,10 @@
-import { initReviewSummaryStoreBackend } from "@store/ReviewSummaryState";
+import type { StoreApi } from "zustand";
+import {
+  getReviewSummaryKey,
+  initReviewSummaryStoreBackend,
+  ReviewSummaryEntry,
+  ReviewSummaryState
+} from "@store/ReviewSummaryState";
 import { definePegasusMessageBus } from "@utils/pegasus/transport";
 import { debug, logError } from "../../utils/analytics/logger";
 import { MemoryCache } from "../../utils/cashing/memoryCache";
@@ -32,38 +38,37 @@ export interface ReviewsResponse {
   reviewsValue?: string;
 }
 
-export const reviewsSummaryWorker = async (dataRequest, store) => {
+export const reviewsSummaryWorker = async (
+  dataRequest: { data?: ReviewSummaryData },
+  store: StoreApi<ReviewSummaryState>
+): Promise<void> => {
   if (!dataRequest || !dataRequest.data) {
     // It is expected, no need to log error
     debug("Invalid dataRequest", "reviewsSummaryWorker:: Invalid dataRequest");
     return;
   }
 
-  const { setReviewData, setIsLoading, setError } = store.getState();
   const { data } = dataRequest;
   const { store: productStore, productId, regenerate } = data;
-  setIsLoading(true);
-
   if (!productStore || !productId) {
     // It is expected, no need to log error
     debug("Missing productStore or productId", "reviewsSummaryWorker:: Missing required data");
-    setIsLoading(false);
     return;
   }
 
-  const cachingKey = `${productStore}_${productId}`;
+  const cachingKey = getReviewSummaryKey(productStore, productId);
+  const setEntry = (entry: ReviewSummaryEntry) => store.setState({ [cachingKey]: entry });
 
-  setIsLoading(true);
   if (cache.has(cachingKey) && !regenerate) {
     const result = cache.get(cachingKey);
     if (result) {
-      setReviewData(result);
-      setIsLoading(false);
+      setEntry({ status: "ready", data: result });
       debug(`Product #${productId} is already processed returning from cache`, "Worker::reviewsSummaryWorker");
       return;
     }
   }
 
+  setEntry({ status: "loading" });
   try {
     let reviewsResponse: ReviewsResponse = {
       reviewsSummary: [],
@@ -107,7 +112,7 @@ export const reviewsSummaryWorker = async (dataRequest, store) => {
         ),
         `reviewsSummaryWorker:: ${reviewsResponse.error}`
       );
-      setError(reviewsResponse.error);
+      setEntry({ status: "failed", error: reviewsResponse.error });
     } else {
       debug(
         `reviewsSummaryWorker:: reviewsSummary worker Response: reviewsSummary's -> ${reviewsResponse?.reviewsSummary?.length ?? 0}`
@@ -115,14 +120,12 @@ export const reviewsSummaryWorker = async (dataRequest, store) => {
       if (!reviewsResponse.unavailable) {
         cache.set(cachingKey, reviewsResponse);
       }
-      setReviewData(reviewsResponse);
+      setEntry({ status: "ready", data: reviewsResponse });
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    setError(`Error in reviewsSummaryWorker: ${errorMessage}`);
+    setEntry({ status: "failed", error: `Error in reviewsSummaryWorker: ${errorMessage}` });
     logError(error, `reviewsSummaryWorker:: Error in reviewsSummaryWorker: ${errorMessage}`);
-  } finally {
-    setIsLoading(false);
   }
 };
 
